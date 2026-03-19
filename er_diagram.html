@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHMS — Entity Relationship Diagram</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0b0f1a;
+    --surface:  #111827;
+    --card:     #161d2e;
+    --border:   #1e2d45;
+    --accent:   #00d4ff;
+    --accent2:  #7c3aed;
+    --green:    #10b981;
+    --amber:    #f59e0b;
+    --red:      #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --pk:       #fbbf24;
+    --fk:       #60a5fa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 2.5rem 3rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    background: linear-gradient(180deg, #0d1526 0%, var(--bg) 100%);
+  }
+  .logo-mark {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.8rem;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .header-meta { flex: 1; }
+  .header-meta h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .header-meta p {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    letter-spacing: 0.04em;
+  }
+  .stats-bar {
+    display: flex;
+    gap: 2rem;
+  }
+  .stat { text-align: right; }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    padding: 0.9rem 3rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-pk { background: var(--pk); }
+  .dot-fk { background: var(--fk); }
+  .dot-field { background: var(--muted); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 1rem 3rem 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    background: none;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN GRID ── */
+  main {
+    padding: 2rem 3rem 4rem;
+  }
+
+  /* ── DOMAIN SECTION ── */
+  .domain-section { margin-bottom: 3rem; }
+  .domain-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .domain-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .tables-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  /* ── TABLE CARD ── */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .table-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .table-header {
+    padding: 0.8rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .table-count {
+    font-size: 0.62rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+  }
+
+  .table-fields { padding: 0.4rem 0; }
+  .field-row {
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 1rem;
+    gap: 0.6rem;
+    font-size: 0.68rem;
+    transition: background 0.15s;
+  }
+  .field-row:hover { background: rgba(255,255,255,0.03); }
+  .field-badge {
+    font-size: 0.55rem;
+    font-weight: 600;
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    min-width: 26px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .badge-pk { background: rgba(251,191,36,0.15); color: var(--pk); border: 1px solid rgba(251,191,36,0.3); }
+  .badge-fk { background: rgba(96,165,250,0.1); color: var(--fk); border: 1px solid rgba(96,165,250,0.25); }
+  .badge-blank { background: transparent; border: 1px solid transparent; width: 26px; }
+  .field-name { color: var(--text); flex: 1; }
+  .field-type { color: var(--muted); font-size: 0.6rem; }
+
+  /* domain accent colors */
+  .domain-core .table-header { border-top: 3px solid var(--accent); }
+  .domain-ops .table-header { border-top: 3px solid var(--green); }
+  .domain-records .table-header { border-top: 3px solid var(--accent2); }
+  .domain-finance .table-header { border-top: 3px solid var(--amber); }
+  .domain-audit .table-header { border-top: 3px solid var(--red); }
+
+  /* ── RELATIONSHIPS VIEW ── */
+  .rels-view { display: none; }
+  .rels-view.visible { display: block; }
+  .schema-view.hidden { display: none; }
+
+  .rel-group { margin-bottom: 2rem; }
+  .rel-group-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .rel-group-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .rel-list { display: flex; flex-direction: column; gap: 0.4rem; }
+  .rel-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.72rem;
+    padding: 0.6rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .rel-from { color: var(--accent); min-width: 120px; }
+  .rel-arrow { color: var(--muted); }
+  .rel-to { color: var(--green); min-width: 120px; }
+  .rel-via { color: var(--muted); font-size: 0.62rem; }
+  .rel-card { color: var(--amber); font-size: 0.62rem; min-width: 50px; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 1.5rem 3rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">CHMS</div>
+  <div class="header-meta">
+    <h1>Community Healthcare Management System</h1>
+    <p>Entity Relationship Diagram · MySQL 8.0 · Generated 2026</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num">16</div><div class="stat-lbl">Tables</div></div>
+    <div class="stat"><div class="stat-num">3,500+</div><div class="stat-lbl">Records</div></div>
+    <div class="stat"><div class="stat-num">20+</div><div class="stat-lbl">FK Relations</div></div>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="dot dot-pk"></span> Primary Key (PK)</div>
+  <div class="legend-item"><span class="dot dot-fk"></span> Foreign Key (FK)</div>
+  <div class="legend-item"><span class="dot dot-field"></span> Regular Field</div>
+  <div class="legend-item" style="margin-left:auto; font-size:0.65rem; color:var(--muted);">Hover over a table card to highlight it</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showView('schema', this)">Schema View</button>
+  <button class="tab" onclick="showView('rels', this)">Relationships</button>
+</div>
+
+<main>
+
+<!-- ════════════════ SCHEMA VIEW ════════════════ -->
+<div class="schema-view" id="view-schema">
+
+  <!-- CORE PATIENT & CLINICAL -->
+  <div class="domain-section">
+    <div class="domain-label" style="color:var(--accent)">Core Patient &amp; Clinical</div>
+    <div class="tables-grid">
+
+      <div class="table-card domain-core">
+        <div class="table-header"><span class="table-name">Patients</span><span class="table-count">300 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">patient_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">name</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">age</span><span class="field-type">INT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">gender</span><span class="field-type">ENUM</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">contact_info</span><span class="field-type">VARCHAR(150)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">admission_date</span><span class="field-type">DATE</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">discharge_date</span><span class="field-type">DATE NULL</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-core">
+        <div class="table-header"><span class="table-name">Departments</span><span class="table-count">10 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">department_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">name</span><span class="field-type">VARCHAR(200)</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">head_doctor_id</span><span class="field-type">→ Doctors</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-core">
+        <div class="table-header"><span class="table-name">Doctors</span><span class="table-count">50 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">doctor_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">name</span><span class="field-type">VARCHAR(150)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">specialization</span><span class="field-type">VARCHAR(200)</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">department_id</span><span class="field-type">→ Departments</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-core">
+        <div class="table-header"><span class="table-name">Rooms</span><span class="table-count">30 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">room_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">room_type</span><span class="field-type">ENUM(ICU/Gen/Prv)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">capacity</span><span class="field-type">INT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">availability_status</span><span class="field-type">ENUM</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-core">
+        <div class="table-header"><span class="table-name">Staff</span><span class="table-count">100 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">staff_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">name</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">role</span><span class="field-type">ENUM</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">department_id</span><span class="field-type">→ Departments</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OPERATIONS & SCHEDULING -->
+  <div class="domain-section">
+    <div class="domain-label" style="color:var(--green)">Operations &amp; Scheduling</div>
+    <div class="tables-grid">
+
+      <div class="table-card domain-ops">
+        <div class="table-header"><span class="table-name">Appointments</span><span class="table-count">500 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">appointment_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">doctor_id</span><span class="field-type">→ Doctors</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">appointment_date</span><span class="field-type">DATETIME</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">status</span><span class="field-type">ENUM</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-ops">
+        <div class="table-header"><span class="table-name">Treatments</span><span class="table-count">400 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">treatment_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">doctor_id</span><span class="field-type">→ Doctors</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">treatment_type</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">treatment_date</span><span class="field-type">DATETIME</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">outcome</span><span class="field-type">VARCHAR(100)</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MEDICAL RECORDS -->
+  <div class="domain-section">
+    <div class="domain-label" style="color:var(--accent2)">Medical Records</div>
+    <div class="tables-grid">
+
+      <div class="table-card domain-records">
+        <div class="table-header"><span class="table-name">EMR</span><span class="table-count">400 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">emr_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">doctor_id</span><span class="field-type">→ Doctors</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">treatment_id</span><span class="field-type">→ Treatments</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">diagnosis</span><span class="field-type">TEXT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">prescriptions</span><span class="field-type">TEXT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">lab_results</span><span class="field-type">TEXT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">notes</span><span class="field-type">TEXT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">record_date</span><span class="field-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-records">
+        <div class="table-header"><span class="table-name">LabTests</span><span class="table-count">300 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">labtest_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">doctor_id</span><span class="field-type">→ Doctors</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">test_type</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">test_date</span><span class="field-type">DATETIME</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">results</span><span class="field-type">TEXT</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-records">
+        <div class="table-header"><span class="table-name">Medications</span><span class="table-count">300 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">medication_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">drug_name</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">dosage</span><span class="field-type">VARCHAR(50)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">frequency</span><span class="field-type">VARCHAR(50)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">start_date</span><span class="field-type">DATE</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">end_date</span><span class="field-type">DATE</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-records">
+        <div class="table-header"><span class="table-name">Allergies</span><span class="table-count">150 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">allergy_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">allergen</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">severity</span><span class="field-type">ENUM</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">notes</span><span class="field-type">TEXT</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FINANCE & INSURANCE -->
+  <div class="domain-section">
+    <div class="domain-label" style="color:var(--amber)">Finance &amp; Insurance</div>
+    <div class="tables-grid">
+
+      <div class="table-card domain-finance">
+        <div class="table-header"><span class="table-name">Billing</span><span class="table-count">300 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">bill_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">amount</span><span class="field-type">DECIMAL(10,2)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">payment_status</span><span class="field-type">ENUM</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">billing_date</span><span class="field-type">DATE</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-finance">
+        <div class="table-header"><span class="table-name">Payments</span><span class="table-count">250 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">payment_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">bill_id</span><span class="field-type">→ Billing</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">payment_method</span><span class="field-type">ENUM</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">transaction_date</span><span class="field-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-finance">
+        <div class="table-header"><span class="table-name">Insurance</span><span class="table-count">200 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">insurance_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">provider_name</span><span class="field-type">VARCHAR(100)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">policy_number</span><span class="field-type">VARCHAR(50)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">coverage_details</span><span class="field-type">TEXT</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FEEDBACK & AUDIT -->
+  <div class="domain-section">
+    <div class="domain-label" style="color:var(--red)">Feedback &amp; Audit</div>
+    <div class="tables-grid">
+
+      <div class="table-card domain-audit">
+        <div class="table-header"><span class="table-name">Feedback</span><span class="table-count">200 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">feedback_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">patient_id</span><span class="field-type">→ Patients</span></div>
+          <div class="field-row"><span class="field-badge badge-fk">FK</span><span class="field-name">doctor_id</span><span class="field-type">→ Doctors</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">rating</span><span class="field-type">INT(1–5) CHECK</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">comments</span><span class="field-type">TEXT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">date</span><span class="field-type">DATE</span></div>
+        </div>
+      </div>
+
+      <div class="table-card domain-audit">
+        <div class="table-header"><span class="table-name">AuditLogs</span><span class="table-count">200 rows</span></div>
+        <div class="table-fields">
+          <div class="field-row"><span class="field-badge badge-pk">PK</span><span class="field-name">log_id</span><span class="field-type">INT AI</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">user_id</span><span class="field-type">INT</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">action</span><span class="field-type">VARCHAR(200)</span></div>
+          <div class="field-row"><span class="field-badge badge-blank"></span><span class="field-name">timestamp</span><span class="field-type">DATETIME DEFAULT NOW</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- end schema-view -->
+
+
+<!-- ════════════════ RELATIONSHIPS VIEW ════════════════ -->
+<div class="rels-view" id="view-rels">
+
+  <div class="rel-group">
+    <div class="rel-group-title" style="color:var(--accent)">Patient — Core Entity</div>
+    <div class="rel-list">
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Appointments</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Treatments</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">EMR</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">LabTests</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Medications</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Allergies</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Billing</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Insurance</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+      <div class="rel-row"><span class="rel-from">Patients</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Feedback</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">patient_id</span></div>
+    </div>
+  </div>
+
+  <div class="rel-group">
+    <div class="rel-group-title" style="color:var(--green)">Doctor &amp; Department</div>
+    <div class="rel-list">
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──N:1──▶</span><span class="rel-to">Departments</span><span class="rel-card">MANY-TO-ONE</span><span class="rel-via">department_id</span></div>
+      <div class="rel-row"><span class="rel-from">Departments</span><span class="rel-arrow">──0:1──▶</span><span class="rel-to">Doctors</span><span class="rel-card">OPTIONAL</span><span class="rel-via">head_doctor_id ⚑ circular</span></div>
+      <div class="rel-row"><span class="rel-from">Staff</span><span class="rel-arrow">──N:1──▶</span><span class="rel-to">Departments</span><span class="rel-card">MANY-TO-ONE</span><span class="rel-via">department_id</span></div>
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Appointments</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">doctor_id</span></div>
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Treatments</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">doctor_id</span></div>
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">EMR</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">doctor_id</span></div>
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">LabTests</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">doctor_id</span></div>
+      <div class="rel-row"><span class="rel-from">Doctors</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Feedback</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">doctor_id</span></div>
+    </div>
+  </div>
+
+  <div class="rel-group">
+    <div class="rel-group-title" style="color:var(--accent2)">Medical Records</div>
+    <div class="rel-list">
+      <div class="rel-row"><span class="rel-from">Treatments</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">EMR</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">treatment_id</span></div>
+    </div>
+  </div>
+
+  <div class="rel-group">
+    <div class="rel-group-title" style="color:var(--amber)">Finance</div>
+    <div class="rel-list">
+      <div class="rel-row"><span class="rel-from">Billing</span><span class="rel-arrow">──1:N──▶</span><span class="rel-to">Payments</span><span class="rel-card">ONE-TO-MANY</span><span class="rel-via">bill_id</span></div>
+    </div>
+  </div>
+
+</div><!-- end rels-view -->
+
+</main>
+
+<footer>
+  CHMS · Community Healthcare Management System · MySQL 8.0 · 16 tables · 3,500+ records
+</footer>
+
+<script>
+  function showView(view, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+
+    const schema = document.getElementById('view-schema');
+    const rels   = document.getElementById('view-rels');
+
+    if (view === 'schema') {
+      schema.classList.remove('hidden');
+      rels.classList.remove('visible');
+    } else {
+      schema.classList.add('hidden');
+      rels.classList.add('visible');
+    }
+  }
+</script>
+</body>
+</html>
